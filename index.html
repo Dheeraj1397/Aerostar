@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Enhanced IIoT Dashboard</title>
+    
+    <!-- Tailwind CSS for rapid styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome for Industry Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js for Live Data Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            green: '#4ade80', // neon green
+                            dark: '#0a0a0a',
+                            card: '#171717',
+                            border: '#262626'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0a0a0a; color: #f5f5f5; }
+        /* Custom scrollbar for a sleek look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #262626; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+        
+        /* Smooth transitions for data updates */
+        .data-value { transition: color 0.3s ease; }
+        .blink { animation: blink-animation 1s steps(5, start) infinite; }
+        @keyframes blink-animation { to { visibility: hidden; } }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="border-b border-brand-border bg-brand-card/50 p-4 sticky top-0 z-10 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-green-500/10 rounded-lg border border-green-500/20">
+                    <i class="fa-solid fa-industry text-brand-green text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">Helmet IIoT Cloud Command</h1>
+                    <p class="text-xs text-neutral-400 flex items-center gap-1">
+                        <i class="fa-solid fa-wifi text-brand-green text-[10px]"></i> 
+                        AI-Enhanced Edge Processing Active
+                    </p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 bg-black/50 p-2 rounded-lg border border-brand-border">
+                <span class="text-sm font-medium text-neutral-400 mr-2">Edge Simulator:</span>
+                <button id="simulator-btn" onclick="toggleSimulator()" class="flex items-center gap-2 px-4 py-2 rounded-md font-bold text-sm transition-all bg-green-500/10 text-brand-green hover:bg-green-500/20 border border-green-500/30">
+                    <i class="fa-solid fa-power-off"></i>
+                    <span id="btn-text">START MACHINES</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD -->
+    <main class="max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-6 flex-grow">
+        
+        <!-- TOP METRICS ROW -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Metric 1 -->
+            <div id="card-health" class="p-5 rounded-xl border border-brand-border bg-brand-card transition-colors">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-sm font-medium text-neutral-400">System Health (AI OEE)</h3>
+                    <i class="fa-solid fa-heart-pulse text-brand-green"></i>
+                </div>
+                <div class="text-2xl font-bold font-mono" id="val-health">--%</div>
+            </div>
+            <!-- Metric 2 -->
+            <div id="card-streams" class="p-5 rounded-xl border border-brand-border bg-brand-card transition-colors">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-sm font-medium text-neutral-400">Active Data Streams</h3>
+                    <i class="fa-solid fa-database text-blue-400"></i>
+                </div>
+                <div class="text-2xl font-bold font-mono" id="val-streams">0 / 8</div>
+            </div>
+            <!-- Metric 3 -->
+            <div class="p-5 rounded-xl border border-brand-border bg-brand-card transition-colors">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-sm font-medium text-neutral-400">Moulding Pressure</h3>
+                    <i class="fa-solid fa-gauge-high text-purple-400"></i>
+                </div>
+                <div class="text-2xl font-bold font-mono" id="val-pressure">-- psi</div>
+            </div>
+            <!-- Metric 4 -->
+            <div class="p-5 rounded-xl border border-brand-border bg-brand-card transition-colors">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-sm font-medium text-neutral-400">Computer Vision QA</h3>
+                    <i class="fa-solid fa-camera text-emerald-400"></i>
+                </div>
+                <div class="text-2xl font-bold font-mono" id="val-qa">--</div>
+            </div>
+        </div>
+
+        <!-- CHARTS ROW -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Live Chart -->
+            <div class="lg:col-span-2 bg-brand-card border border-brand-border rounded-xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold flex items-center gap-2 text-white">
+                        <i class="fa-solid fa-chart-area text-brand-green"></i>
+                        Live Injection Moulding Telemetry
+                    </h3>
+                    <span class="text-xs bg-black text-neutral-300 border border-brand-border px-2 py-1 rounded shadow-sm">Real-time Sync</span>
+                </div>
+                <div class="h-64 w-full relative">
+                    <!-- Overlay for empty state -->
+                    <div id="chart-overlay" class="absolute inset-0 flex items-center justify-center text-neutral-600 border-2 border-dashed border-brand-border rounded-lg bg-brand-card z-10">
+                        Start the Edge Simulator to view live analytics
+                    </div>
+                    <canvas id="telemetryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- AI Engine Panel -->
+            <div class="bg-brand-card border border-brand-border rounded-xl p-5 flex flex-col">
+                <h3 class="text-lg font-bold mb-4 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-microchip text-yellow-400"></i>
+                    Edge AI Predictions
+                </h3>
+                <div id="ai-alerts-container" class="space-y-3 overflow-y-auto flex-grow">
+                    <p class="text-neutral-500 text-sm text-center mt-10" id="ai-waiting">Waiting for incoming machine data...</p>
+                    <!-- Alerts will be injected here via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- THE 8 STEPS GRID -->
+        <div>
+            <h2 class="text-xl font-bold mb-4 border-b border-brand-border pb-2 text-white">The 8-Step Smart Production Line</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="steps-grid">
+                
+                <!-- Step 1 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">1</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Raw Material</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Humidity</span><span class="font-mono text-brand-green" id="s1-hum">--%</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Temp</span><span class="font-mono text-brand-green" id="s1-temp">--°C</span></div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">2</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Injection Moulding</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Pressure</span><span class="font-mono text-brand-green" id="s2-pres">-- psi</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Cycle Time</span><span class="font-mono text-brand-green" id="s2-cyc">--s</span></div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">3</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Part Handling</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">RFID Status</span><span class="font-mono text-brand-green" id="s3-rfid">--</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Network</span><span class="font-mono text-brand-green" id="s3-net">--</span></div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">4</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Shell Weighing</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Weight</span><span class="font-mono text-brand-green" id="s4-wt">--g</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Tolerance</span><span class="font-mono text-brand-green" id="s4-tol">--</span></div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">5</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Buffing</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Motor Temp</span><span class="font-mono text-brand-green" id="s5-temp">--°C</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Vibration</span><span class="font-mono text-brand-green" id="s5-vib">-- mm/s</span></div>
+                </div>
+
+                <!-- Step 6 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">6</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Paint Shop</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Viscosity</span><span class="font-mono text-brand-green" id="s6-visc">-- cSt</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Air (AQI)</span><span class="font-mono text-brand-green" id="s6-aqi">--</span></div>
+                </div>
+
+                <!-- Step 7 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">7</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Decal (Edge AI)</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">Vision Score</span><span class="font-mono text-brand-green" id="s7-score">--%</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Status</span><span class="font-mono text-brand-green" id="s7-stat">--</span></div>
+                </div>
+
+                <!-- Step 8 -->
+                <div class="step-card p-4 rounded-lg border border-brand-border bg-black opacity-60 transition-all duration-300">
+                    <div class="flex items-center gap-2 mb-3 border-b border-brand-border pb-2">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-neutral-800 text-neutral-400 step-num">8</span>
+                        <h4 class="font-bold text-sm text-neutral-200">Final Assembly</h4>
+                    </div>
+                    <div class="flex justify-between items-center text-sm mb-1"><span class="text-neutral-500">QA Pass Rate</span><span class="font-mono text-brand-green" id="s8-pass">--%</span></div>
+                    <div class="flex justify-between items-center text-sm"><span class="text-neutral-500">Smart Torque</span><span class="font-mono text-brand-green" id="s8-torq">--</span></div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- State Variables ---
+        let isRunning = false;
+        let simulatorInterval = null;
+        let chartInstance = null;
+        const maxChartPoints = 15;
+        
+        // Data arrays for the chart
+        const chartTimes = [];
+        const chartPressures = [];
+
+        // --- DOM Elements ---
+        const btn = document.getElementById('simulator-btn');
+        const btnText = document.getElementById('btn-text');
+        const chartOverlay = document.getElementById('chart-overlay');
+        const aiContainer = document.getElementById('ai-alerts-container');
+        const aiWaiting = document.getElementById('ai-waiting');
+
+        // Top Metrics
+        const valHealth = document.getElementById('val-health');
+        const cardHealth = document.getElementById('card-health');
+        const valStreams = document.getElementById('val-streams');
+        const valPressure = document.getElementById('val-pressure');
+        const valQa = document.getElementById('val-qa');
+
+        // Step Cards
+        const stepCards = document.querySelectorAll('.step-card');
+        const stepNums = document.querySelectorAll('.step-num');
+
+        // --- Initialize Chart.js ---
+        function initChart() {
+            const ctx = document.getElementById('telemetryChart').getContext('2d');
+            
+            // Create gradient for fill
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(74, 222, 128, 0.4)'); // brand-green with opacity
+            gradient.addColorStop(1, 'rgba(74, 222, 128, 0.0)');
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartTimes,
+                    datasets: [{
+                        label: 'Pressure (psi)',
+                        data: chartPressures,
+                        borderColor: '#4ade80',
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#171717',
+                        pointBorderColor: '#4ade80',
+                        pointRadius: 3,
+                        fill: true,
+                        tension: 0.4 // smooth curves
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { 
+                            grid: { color: '#262626', drawBorder: false },
+                            ticks: { color: '#737373', maxTicksLimit: 8 }
+                        },
+                        y: { 
+                            grid: { color: '#262626', drawBorder: false },
+                            ticks: { color: '#737373' },
+                            suggestedMin: 1300,
+                            suggestedMax: 1700
+                        }
+                    },
+                    animation: { duration: 0 } // Disable animation for snappier real-time feel
+                }
+            });
+        }
+
+        // --- Core Simulator Logic ---
+        function toggleSimulator() {
+            isRunning = !isRunning;
+            
+            if (isRunning) {
+                // UI Updates for RUNNING state
+                btn.className = "flex items-center gap-2 px-4 py-2 rounded-md font-bold text-sm transition-all bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/30";
+                btnText.innerText = "STOP MACHINES";
+                chartOverlay.style.display = 'none';
+                if(aiWaiting) aiWaiting.style.display = 'none';
+                valStreams.innerText = "8 / 8";
+                
+                // Activate step cards visually
+                stepCards.forEach(card => {
+                    card.classList.remove('opacity-60', 'bg-black');
+                    card.classList.add('bg-brand-card', 'border-neutral-700', 'shadow-lg', 'shadow-green-900/10');
+                });
+                stepNums.forEach(num => {
+                    num.classList.remove('bg-neutral-800', 'text-neutral-400');
+                    num.classList.add('bg-brand-green', 'text-black');
+                });
+
+                // Start the data loop
+                generateData(); // Run once immediately
+                simulatorInterval = setInterval(generateData, 2000); // Then every 2 seconds
+
+            } else {
+                // UI Updates for STOPPED state
+                btn.className = "flex items-center gap-2 px-4 py-2 rounded-md font-bold text-sm transition-all bg-green-500/10 text-brand-green hover:bg-green-500/20 border border-green-500/30";
+                btnText.innerText = "START MACHINES";
+                valStreams.innerText = "0 / 8";
+                
+                // Deactivate step cards visually
+                stepCards.forEach(card => {
+                    card.classList.add('opacity-60', 'bg-black');
+                    card.classList.remove('bg-brand-card', 'border-neutral-700', 'shadow-lg', 'shadow-green-900/10');
+                });
+                stepNums.forEach(num => {
+                    num.classList.add('bg-neutral-800', 'text-neutral-400');
+                    num.classList.remove('bg-brand-green', 'text-black');
+                });
+
+                clearInterval(simulatorInterval);
+            }
+        }
+
+        function generateData() {
+            // 1. Generate Fake Data
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                            now.getMinutes().toString().padStart(2, '0') + ':' + 
+                            now.getSeconds().toString().padStart(2, '0');
+
+            const sysHealth = Math.floor(90 + Math.random() * 10);
+            const pressure = Math.floor(1450 + (Math.random() * 150) - 50);
+            
+            // Vision AI Logic (Simulating defects)
+            const visionScore = (90 + Math.random() * 10).toFixed(1);
+            const isDefect = visionScore < 93;
+            const visionStatus = isDefect ? 'REJECT' : 'PASS';
+            
+            const data = {
+                sysHealth: sysHealth,
+                pressure: pressure,
+                qaPass: (97 + Math.random() * 3).toFixed(1),
+                s1_hum: (45 + Math.random() * 10).toFixed(1),
+                s1_temp: (22 + Math.random() * 3).toFixed(1),
+                s2_cyc: (45 + Math.random() * 5).toFixed(1),
+                s4_wt: (1250 + (Math.random() * 20 - 10)).toFixed(1),
+                s5_temp: Math.floor(60 + Math.random() * 15),
+                s5_vib: (0.5 + Math.random() * 0.8).toFixed(2),
+                s6_visc: (25 + Math.random() * 2).toFixed(1),
+                s6_aqi: Math.floor(90 + Math.random() * 10),
+                s7_score: visionScore,
+                s7_stat: visionStatus
+            };
+
+            // 2. Update Top Metrics
+            valHealth.innerText = data.sysHealth + '%';
+            valPressure.innerText = data.pressure + ' psi';
+            valQa.innerText = data.s7_stat;
+            
+            // Color code health
+            if (data.sysHealth < 94) {
+                cardHealth.className = "p-5 rounded-xl border border-yellow-500/50 bg-yellow-500/5 transition-colors";
+            } else {
+                cardHealth.className = "p-5 rounded-xl border border-green-500/50 bg-green-500/5 transition-colors";
+            }
+
+            // Color code QA text
+            valQa.className = `text-2xl font-bold font-mono ${isDefect ? 'text-red-400' : 'text-brand-green'}`;
+
+            // 3. Update 8-Step Grid Data
+            document.getElementById('s1-hum').innerText = data.s1_hum + '%';
+            document.getElementById('s1-temp').innerText = data.s1_temp + '°C';
+            
+            document.getElementById('s2-pres').innerText = data.pressure + ' psi';
+            document.getElementById('s2-cyc').innerText = data.s2_cyc + 's';
+            
+            document.getElementById('s3-rfid').innerText = 'Scanned';
+            document.getElementById('s3-net').innerText = 'Connected';
+            
+            document.getElementById('s4-wt').innerText = data.s4_wt + 'g';
+            document.getElementById('s4-tol').innerText = '±15g';
+            
+            document.getElementById('s5-temp').innerText = data.s5_temp + '°C';
+            document.getElementById('s5-vib').innerText = data.s5_vib + ' mm/s';
+            
+            document.getElementById('s6-visc').innerText = data.s6_visc + ' cSt';
+            document.getElementById('s6-aqi').innerText = data.s6_aqi;
+            
+            document.getElementById('s7-score').innerText = data.s7_score + '%';
+            const statEl = document.getElementById('s7-stat');
+            statEl.innerText = data.s7_stat;
+            statEl.className = `font-mono ${isDefect ? 'text-red-400 font-bold blink' : 'text-brand-green'}`;
+            
+            document.getElementById('s8-pass').innerText = data.qaPass + '%';
+            document.getElementById('s8-torq').innerText = 'Locked';
+
+            // 4. Update Chart Data
+            chartTimes.push(timeStr);
+            chartPressures.push(data.pressure);
+
+            if (chartTimes.length > maxChartPoints) {
+                chartTimes.shift();
+                chartPressures.shift();
+            }
+            chartInstance.update();
+
+            // 5. Generate AI Predictive Alerts based on data logic
+            generateAIAlerts(data);
+        }
+
+        // --- AI Prediction Engine Logic ---
+        function generateAIAlerts(data) {
+            let htmlContent = '';
+
+            // AI Vision Alert
+            if (data.s7_stat === 'REJECT') {
+                htmlContent += `
+                <div class="p-3 rounded-lg border border-red-500/30 bg-red-500/10 flex flex-col gap-1">
+                    <div class="font-bold text-sm text-red-400 flex justify-between">
+                        <span><i class="fa-solid fa-camera text-xs mr-1"></i> Vision AI Reject</span>
+                        <span class="text-xs">${data.s7_score}% Match</span>
+                    </div>
+                    <div class="text-xs text-red-300 opacity-90">Defect detected (Likely Air Bubble). Part automatically routed to rework bin.</div>
+                    <div class="text-[10px] uppercase tracking-wider mt-1 font-bold text-red-500">Autonomous Action Taken</div>
+                </div>`;
+            }
+
+            // Predictive Maintenance Alert (Vibration)
+            if (data.s5_vib > 1.1) {
+                htmlContent += `
+                <div class="p-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 flex flex-col gap-1">
+                    <div class="font-bold text-sm text-yellow-400 flex justify-between">
+                        <span><i class="fa-solid fa-screwdriver-wrench text-xs mr-1"></i> Buffing Motor Anomaly</span>
+                    </div>
+                    <div class="text-xs text-yellow-300 opacity-90">ML Model predicts bearing wear. Failure likely in 14 hours if unaddressed.</div>
+                    <div class="text-[10px] uppercase tracking-wider mt-1 font-bold text-yellow-500">Auto-Scheduling Maintenance</div>
+                </div>`;
+            }
+
+            // Efficiency Optimization Alert (Humidity / Pressure)
+            if (data.s1_hum > 50) {
+                htmlContent += `
+                <div class="p-3 rounded-lg border border-blue-500/30 bg-blue-500/10 flex flex-col gap-1">
+                    <div class="font-bold text-sm text-blue-400 flex justify-between">
+                        <span><i class="fa-solid fa-droplet text-xs mr-1"></i> Optimizer AI Active</span>
+                    </div>
+                    <div class="text-xs text-blue-300 opacity-90">High silo humidity detected. Machine learning model compensating by slightly increasing mould cycle time.</div>
+                </div>`;
+            }
+
+            // Default State
+            if (htmlContent === '') {
+                htmlContent = `
+                <div class="p-3 rounded-lg border border-brand-green/30 bg-green-500/5 flex flex-col gap-1">
+                    <div class="font-bold text-sm text-brand-green"><i class="fa-solid fa-check text-xs mr-1"></i> Systems Nominal</div>
+                    <div class="text-xs text-brand-green opacity-80">AI Models monitoring 4,291 parameters. No anomalies predicted.</div>
+                </div>`;
+            }
+
+            aiContainer.innerHTML = htmlContent;
+        }
+
+        // Initialize Chart on Window Load
+        window.onload = function() {
+            initChart();
+        };
+    </script>
+</body>
+</html>
